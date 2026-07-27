@@ -1,0 +1,19 @@
+# Core Data Science
+pandas
+numpy
+scikit-learn
+scipy
+joblib
+
+# Visualization
+matplotlib
+seaborn
+
+# Notebooks
+jupyter
+
+# Database (PostgreSQL)
+psycopg2-binary
+
+# Environment
+python-dotenv

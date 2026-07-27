@@ -1,0 +1,7 @@
+node_id,node_role,node_type,hardware_tier,parent_node_id,registered_at
+758cd8f1-bc15-4ff5-b659-7b1f0af3ce87,parent,desktop,1,,2026-07-18 10:37:00.324436
+faeff21e-1712-4787-a3a2-405fa1e5840e,parent,mobile,2,,2026-07-18 10:37:00.324436
+701b28ec-0b5e-462a-919c-6c502c366272,parent,home_hub,3,,2026-07-18 10:37:00.324436
+5e8920f9-549e-4248-827c-eb54ca34415d,peripheral,microphone,3,758cd8f1-bc15-4ff5-b659-7b1f0af3ce87,2026-07-18 10:37:00.324436
+15f4c448-905f-48aa-9515-d79efccc13a9,peripheral,earphone,3,faeff21e-1712-4787-a3a2-405fa1e5840e,2026-07-18 10:37:00.324436
+a7d90190-15cf-4ea0-a1d9-df30739b0ba3,peripheral,smartwatch,3,faeff21e-1712-4787-a3a2-405fa1e5840e,2026-07-18 10:37:00.324436
