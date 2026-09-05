@@ -5,11 +5,11 @@
 ### 1. Project Identity
 * **Name**: C.O.R.E. (Cognitive Operation and Reasoning Engine) Memory Management Module.
 * **System Context**: A dedicated component of the larger C.O.R.E. ecosystem, responsible for the ingestion, validation, and lifecycle management of persistent user memories.
-* **Mission Statement**: To architect a voice-centric, long-term memory system that evolves with the user, transitioning from a reactive assistant to a resonant digital companion through applied predictive modeling and behavioral analytics.
+* **Mission Statement**: To architect a voice-centric, long-term memory system that evolves with the user, transitioning from a reactive assistant to a resonant digital companion through predictive modeling and statistical behavioral analytics.
 * **Foundational Philosophy**: Unlike transient chatbots that treat every query as a blank slate, this module implements a persistent memory lifecycle where every interaction is logged, structurally validated, and transformed into engineered features to train a high-performance Inference Engine.
 
-### 2. Applied Data Science Objectives
-This system is designed specifically to execute four core applied data science workflows:
+### 2. Data Science & Statistical Modeling Objectives
+This system is designed specifically to execute four core data science workflows:
 1. **Synthetic Behavioral Simulation**: Utilizing probability distributions (Poisson for interaction depth, Beta/Normal for initial importance) to generate a mathematically sound, 30,000+ row dataset that accurately mimics distinct hardware usage signatures (e.g., Mobile vs. Desktop).
 2. **Feature Engineering**: Transforming raw retrieval logs and hardware metadata into predictive signals, such as Retrieval Frequency, Semantic Decay Rates ($\lambda_{tag}$), and Edge-to-Central interaction lag.
 3. **Predictive Modeling**: Training a classification algorithm (via Scikit-Learn) to predict the `cron_decision` (KEEP, DECAY, BIN) by analyzing the user's implicit feedback loop and temporal engagement patterns.

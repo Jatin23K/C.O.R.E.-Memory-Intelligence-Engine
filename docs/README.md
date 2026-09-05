@@ -1,7 +1,7 @@
 # C.O.R.E. Memory Management Module: A Simulated ML Architecture
 
 ## Executive Summary
-This repository contains a full-stack, applied data science proof-of-concept for the C.O.R.E. (Cognitive Operation and Reasoning Engine) ecosystem. The project simulates a distributed Edge-to-Central architecture to manage the lifecycle of conversational AI memories. 
+This repository contains a statistical machine learning and data science optimization engine for the C.O.R.E. (Cognitive Operation and Reasoning Engine) ecosystem. The project simulates a distributed Edge-to-Central architecture to manage the lifecycle of conversational AI memories. 
 
 **Business Impact:** By engineering a predictive Random Forest classifier to identify and purge low-value memory data, this system was mathematically validated (via A/B financial simulation and Chi-Square testing) to generate a **41.46% reduction in cloud storage costs** compared to a baseline standard-retention model.
 

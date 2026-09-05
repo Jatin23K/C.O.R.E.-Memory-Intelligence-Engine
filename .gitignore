@@ -33,3 +33,8 @@ ENV/
 *.swo
 .DS_Store
 Thumbs.db
+
+# ─── Private Technical Preparation & Interview Collateral ────────────────────
+preparation*.html
+preparation.html
+
