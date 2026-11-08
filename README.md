@@ -1,5 +1,15 @@
 # C.O.R.E. Memory Management Module: A Simulated ML Architecture
 
+## Executive Problem & Engineering Solution
+
+* **The Problem It Kills:** Context Window Poisoning & LLM Memory Bloat.
+  * **The Reality:** LLMs have finite context limits. If an AI agent remembers every single sentence a user ever spoke, the context window gets bloated with thousands of irrelevant tokens. Inference costs explode, latency spikes, and old, obsolete trivia causes the LLM to hallucinate ("context poisoning").
+  * **How Naive Engineers Fail:** They either use a dumb sliding window (forgetting what the user said yesterday) or dump everything into a vector database (retrieving irrelevant conversational junk).
+  * **The Architectural Solution:** Modeled human memory dynamics using Ebbinghaus exponential forgetting curves ($R(t) = e^{-\frac{\Delta t}{S}}$) paired with an asymmetric-cost Random Forest 3-class classifier ($KEEP / DECAY / BIN$).
+  * **The Impact:** $\sim 41.5\%$ storage cost reduction across AWS S3 tiers and deterministic context pruning that keeps LLM prompts clean.
+
+---
+
 ## Executive Summary
 This repository contains a statistical machine learning and data science optimization engine for the C.O.R.E. (Cognitive Operation and Reasoning Engine) ecosystem. The project simulates a distributed Edge-to-Central architecture to manage the lifecycle of conversational AI memories.
 
