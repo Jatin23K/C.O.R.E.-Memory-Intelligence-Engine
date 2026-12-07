@@ -3,7 +3,7 @@
 ## Phase 1: System Architecture & Data Science Strategy
 
 ### 1. Project Identity
-* **Name**: C.O.R.E. (Cognitive Operation and Reasoning Engine) Memory Management Module.
+* **Name**: C.O.R.E. (Cognitive Operation & Routing Engine) Memory Management Module.
 * **System Context**: A dedicated component of the larger C.O.R.E. ecosystem, responsible for the ingestion, validation, and lifecycle management of persistent user memories.
 * **Mission Statement**: To architect a voice-centric, long-term memory system that evolves with the user, transitioning from a reactive assistant to a resonant digital companion through predictive modeling and statistical behavioral analytics.
 * **Foundational Philosophy**: Unlike transient chatbots that treat every query as a blank slate, this module implements a persistent memory lifecycle where every interaction is logged, structurally validated, and transformed into engineered features to train a high-performance Inference Engine.
@@ -21,7 +21,7 @@ This system is designed specifically to execute four core data science workflows
 * **Retrieval & Resonance (Log Layer)**: The system surfaces memories based on context. This layer records the "User Feedback Loop" using specialized voice-centric interaction types (RECALL, REFINE, INSPECT) and sentiment scoring to enable the model to learn user preferences over time.
 
 ### 4. Distributed Data Flow (Edge to Central)
-Data synchronization from Edge Nodes to the Central DGX Server is strictly event-driven and time-gated to optimize GPU compute resources:
+Data synchronization from Edge Nodes to the Central Mac mini Server is strictly event-driven and time-gated to optimize GPU compute resources:
 * **Event-Driven (The Dirty Bit)**: When a local memory is accessed, its `is_dirty` flag is set to TRUE. The Central server ingests these "dirty" memories, recalculates their resonance based on the fresh interaction (rescuing it from a BIN state if applicable), and resets the flag to FALSE.
 * **Temporal Decay Cycle (Unretrieved Data)**: For active memories that are not retrieved (`is_dirty` remains FALSE), the system enforces a strict temporal evaluation schedule:
   * **Day 7**: The Edge node pushes the untouched memory to the Central server for baseline ML classification.
