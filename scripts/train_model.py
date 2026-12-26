@@ -13,7 +13,7 @@
 train_model.py
 
 Trains the asymmetric cost-sensitive Random Forest memory lifecycle engine,
-compares standard argmax vs. high-confidence BIN threshold (P(BIN) >= 0.75),
+compares standard argmax vs. high-confidence BIN threshold (P(BIN) >= 0.70),
 reports catastrophic KEEP -> BIN purge error rate & simulated local storage
 reduction, and exports feature importance diagnostics + serialized model.
 """
@@ -97,7 +97,7 @@ def train_and_evaluate(X_train, X_test, y_train, y_test, label_encoder):
     keep_mask = np.asarray(y_test) == keep_idx
     std_catastrophic = float(np.mean(y_pred_std[keep_mask] == bin_idx))
 
-    # 2. Asymmetric high-confidence purge gate (P(BIN) >= 0.75)
+    # 2. Asymmetric high-confidence purge gate (P(BIN) >= 0.70)
     y_pred_asym = predict_asymmetric(rf_model, X_test, label_encoder, BIN_CONFIDENCE_THRESHOLD)
     asym_catastrophic = float(np.mean(y_pred_asym[keep_mask] == bin_idx))
     storage_reduction = float(np.mean(y_pred_asym == bin_idx))

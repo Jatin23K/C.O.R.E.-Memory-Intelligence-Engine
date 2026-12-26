@@ -1,91 +1,88 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Parametric Behavioral Priors & Hardware Distribution Blueprint
-# WHY:  Personal AI companion logs contain unredacted PII (GDPR/HIPAA compliance),
-#       making open-source production telemetry impossible. Instead of arbitrary
-#       synthetic data, this configuration models physical device-level physics:
-#       - Mobile Tier: High interaction churn, shallow contexts (Poisson λ=2.5),
-#         ephemeral Beta importance (α=2, β=6).
-#       - Desktop Tier: Deep sustained technical sessions (Poisson λ=15.0),
-#         long-lived reference Beta importance (α=6, β=2).
-#       - 90% Signal Missingness (MNAR): 150k logs over 50k memories, forcing the
-#         downstream ML classifier to learn eviction under severe real-world sparsity.
+# WHAT: Parametric Behavioral Priors, Ebbinghaus Decay Rates & Hardware Config
+# WHY:  Personal AI companion logs contain unredacted PII (GDPR/HIPAA), making
+#       open-source production telemetry impossible before Phase 2 deployment.
+#       This single-source-of-truth config defines physical device-tier priors
+#       (Desktop deep sessions vs. Mobile shallow churn), topic-weighted
+#       Ebbinghaus decay half-lives (health/family slow vs. nostalgia/chores
+#       fast), and 90% retrieval sparsity (MNAR) imported by generate_memories.py.
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# Topic-specific Ebbinghaus decay rates (lower lambda = slower decay = higher retention)
+TOPIC_DECAY_LAMBDA = {
+    "health": 0.15,
+    "family": 0.15,
+    "finance": 0.20,
+    "work": 0.25,
+    "education": 0.25,
+    "personal_growth": 0.28,
+    "planning": 0.30,
+    "romance": 0.35,
+    "mentorship": 0.35,
+    "friendship": 0.38,
+    "fitness": 0.40,
+    "reflection": 0.45,
+    "travel": 0.50,
+    "hobbies": 0.55,
+    "gratitude": 0.55,
+    "joy": 0.55,
+    "anxiety": 0.65,
+    "venting": 0.75,
+    "nostalgia": 0.80,
+    "chores": 0.90,
+}
+
+# Active generation parameters imported by scripts/generate_memories.py
+GENERATION_CONFIG = {
+    "distributions": {
+        "mobile": {
+            "hardware_tier": 2,
+            "interaction_depth_lam": 2.5,
+            "importance_a": 2,
+            "importance_b": 6,
+        },
+        "desktop": {
+            "hardware_tier": 1,
+            "interaction_depth_lam": 15.0,
+            "importance_a": 6,
+            "importance_b": 2,
+        },
+        "home_hub": {
+            "hardware_tier": 3,
+            "interaction_depth_lam": 5.0,
+            "importance_mu": 0.5,
+            "importance_sigma": 0.12,
+        },
+    },
+    "rows_per_node": 5000,      # 6 simulated nodes x 5,000 = 30,000 total memories
+    "retrieval_rate": 0.10,     # 90% edge sparsity: only ~10% of memories are retrieved
+    "ebbinghaus_thresholds": {
+        "keep_min": 0.58,
+        "decay_min": 0.34,
+        "noise_std": 0.08,
+    },
+    "asymmetric_bin_threshold": 0.70,
+}
+
 BLUEPRINT = {
-    # ─── DOMAIN ──────────────────────────────────────────────────────────
-    'domain': 'Distributed Personal Memory System (C.O.R.E.)',
-    'business_goal': 'Classify and purge digital memories locally based on device behavioral signatures',
-
-    # ─── SCALE ───────────────────────────────────────────────────────────
-    'scale': {
-        'date_range': ('2026-01-01', '2026-07-01'), # 6 months of data
-        'n_memories': 50_000, 
-        'n_retrieval_logs': 150_000, 
+    "domain": "Distributed Personal Memory System (C.O.R.E.)",
+    "business_goal": "Classify and stage low-value local edge memories for deletion under asymmetric cost (P(BIN) >= 0.70)",
+    "scale": {
+        "date_range": ("2026-01-01", "2026-07-01"),
+        "n_nodes": 6,
+        "n_memories": 30_000,
+        "expected_retrieval_rate": 0.10,
     },
-
-    # ─── GENERATION ORDER ────────────────────────────────────────────────
-    # Parent tables must be generated before child tables[cite: 1].
-    'generation_order': [
-        'nodes',           # Already generated (No FKs)
-        'memories',        # Requires nodes (node_id, parent_node_id)
-        'retrieval_logs'   # Requires memories (memory_id) and nodes (node_id)
+    "generation_order": [
+        "nodes",
+        "memories",
+        "retrieval_logs",
     ],
-
-    # ─── BEHAVIORAL DISTRIBUTIONS (The ML Signal) ────────────────────────
-    # This is what your model actually learns. You must condition generation on node_type.
-    'distributions': {
-        'mobile': {
-            # High churn, low importance, frequent shallow interactions
-            'interaction_depth': {'dist': 'poisson', 'lam': 2.5}, 
-            'initial_importance': {'dist': 'beta', 'a': 2, 'b': 6}, # Skews heavily toward 0.0 - 0.3
-            'cron_decision_weights': {'BIN': 0.70, 'DECAY': 0.25, 'KEEP': 0.05}
-        },
-        'desktop': {
-            # Deep work, high importance, long interactions
-            'interaction_depth': {'dist': 'poisson', 'lam': 15.0}, 
-            'initial_importance': {'dist': 'beta', 'a': 6, 'b': 2}, # Skews heavily toward 0.7 - 1.0
-            'cron_decision_weights': {'BIN': 0.10, 'DECAY': 0.30, 'KEEP': 0.60}
-        },
-        'home_hub': {
-            # Routine, cyclical, medium importance
-            'interaction_depth': {'dist': 'poisson', 'lam': 5.0},
-            'initial_importance': {'dist': 'normal', 'mu': 0.5, 'sigma': 0.1}, # Centered exactly at 0.5
-            'cron_decision_weights': {'BIN': 0.40, 'DECAY': 0.50, 'KEEP': 0.10}
-        }
-    },
-
-    # ─── STRUCTURAL CONSTRAINTS ──────────────────────────────────────────
-    # Constraint violations must be exactly 0%[cite: 1].
-    'constraints': [
-        "retrieval_logs.retrieved_at MUST BE > memories.created_at",
+    "constraints": [
+        "retrieval_logs.retrieved_at MUST BE >= memories.created_at",
         "memories.last_scored_at MUST BE >= memories.created_at",
         "memories.initial_importance MUST BE BETWEEN 0.00 AND 1.00",
         "memories.interaction_depth MUST BE > 0",
-        "All FKs (node_id, memory_id) MUST exist in parent tables"
+        "All FKs (node_id, memory_id) MUST exist in parent tables",
     ],
-
-    # ─── TIME PATTERNS ───────────────────────────────────────────────────
-    # Timestamps must match the domain's daily rhythm[cite: 1].
-    'time_patterns': {
-        'desktop_active_hours': '09:00 - 18:00 (Weekdays only)',
-        'mobile_active_hours': '07:00 - 23:30 (Everyday, peaking at 20:00)',
-        'home_hub_active_hours': '07:00 - 09:00 AND 18:00 - 22:00'
-    },
-
-    # ─── SCENARIOS (For ML Validation) ───────────────────────────────────
-    # If your dataset has no scenarios, every analytical question produces a boring answer[cite: 1].
-    'scenarios': [
-        {
-            'name': 'Doomscrolling Anomaly',
-            'scope': 'Mobile node generates 100+ low-importance memories in 2 hours',
-            'effect': 'Initial importance < 0.1, interaction depth = 1, decision = BIN',
-            'detection': 'Model should classify all these rapidly as BIN with high confidence'
-        },
-        {
-            'name': 'Deep Research Phase',
-            'scope': 'Desktop node spans 4 hours of linked retrievals on same topic',
-            'effect': 'Interaction depth > 40, decision = KEEP',
-            'detection': 'Model should flag these interconnected logs for permanent KEEP'
-        }
-    ]
 }

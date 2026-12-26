@@ -12,6 +12,7 @@
 import argparse
 import json
 import os
+import sys
 import uuid
 import numpy as np
 import pandas as pd
@@ -21,55 +22,11 @@ load_dotenv()
 rng = np.random.default_rng(42)
 
 _DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT = os.path.dirname(_DIR)
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
-# Topic-specific Ebbinghaus decay rates (lower lambda = slower decay = higher retention)
-TOPIC_DECAY_LAMBDA = {
-    "health": 0.15,
-    "family": 0.15,
-    "finance": 0.20,
-    "work": 0.25,
-    "education": 0.25,
-    "personal_growth": 0.28,
-    "planning": 0.30,
-    "romance": 0.35,
-    "mentorship": 0.35,
-    "friendship": 0.38,
-    "fitness": 0.40,
-    "reflection": 0.45,
-    "travel": 0.50,
-    "hobbies": 0.55,
-    "gratitude": 0.55,
-    "joy": 0.55,
-    "anxiety": 0.65,
-    "venting": 0.75,
-    "nostalgia": 0.80,
-    "chores": 0.90,
-}
-
-CONFIG = {
-    "distributions": {
-        "mobile": {
-            "hardware_tier": 2,
-            "interaction_depth_lam": 2.5,
-            "importance_a": 2,
-            "importance_b": 6,
-        },
-        "desktop": {
-            "hardware_tier": 1,
-            "interaction_depth_lam": 15.0,
-            "importance_a": 6,
-            "importance_b": 2,
-        },
-        "home_hub": {
-            "hardware_tier": 3,
-            "interaction_depth_lam": 5.0,
-            "importance_mu": 0.5,
-            "importance_sigma": 0.12,
-        },
-    },
-    "rows_per_node": 5000,
-    "retrieval_rate": 0.10,  # 90% edge sparsity: only 10% of memories are ever retrieved
-}
+from config import GENERATION_CONFIG as CONFIG, TOPIC_DECAY_LAMBDA  # noqa: E402
 
 
 def compute_ebbinghaus_decisions(
@@ -167,6 +124,8 @@ def generate_memories_postgres() -> None:
 
     nodes_df = pd.read_sql("SELECT node_id, node_type, parent_node_id FROM nodes", conn)
     all_memories = []
+    all_logs = []
+    interaction_types = ["RECALL", "REFINE", "INSPECT"]
 
     for _, node in nodes_df.iterrows():
         n = CONFIG["rows_per_node"]
@@ -194,10 +153,11 @@ def generate_memories_postgres() -> None:
         age_days = 180 - base_days
 
         decisions = compute_ebbinghaus_decisions(topics, importance, depth, retrievals, sentiment, age_days)
+        mem_ids = [str(uuid.uuid4()) for _ in range(n)]
 
         df = pd.DataFrame(
             {
-                "memory_id": [str(uuid.uuid4()) for _ in range(n)],
+                "memory_id": mem_ids,
                 "node_id": node["node_id"],
                 "parent_node_id": node["parent_node_id"],
                 "topic_tag": topics,
@@ -211,14 +171,40 @@ def generate_memories_postgres() -> None:
         df["parent_node_id"] = df["parent_node_id"].replace({np.nan: None})
         all_memories.append(df)
 
+        # Populate matching retrieval_logs rows for the ~10% retrieved memories
+        retrieved_indices = np.where(is_retrieved)[0]
+        for idx in retrieved_indices:
+            k = int(retrievals[idx])
+            base_ts = created_at[idx]
+            fb = float(np.clip(round(float(sentiment[idx]), 1), -0.9, 0.9))
+            for _ in range(k):
+                all_logs.append(
+                    (
+                        str(uuid.uuid4()),
+                        mem_ids[idx],
+                        node["node_id"],
+                        base_ts + pd.Timedelta(hours=int(rng.integers(1, 720))),
+                        str(rng.choice(interaction_types)),
+                        fb,
+                    )
+                )
+
     final_df = pd.concat(all_memories, ignore_index=True)
     cursor = conn.cursor()
     columns = list(final_df.columns)
     query = f"INSERT INTO memories ({','.join(columns)}) VALUES %s"
     data = final_df.where(pd.notnull(final_df), None).values.tolist()
     execute_values(cursor, query, data)
+
+    if all_logs:
+        log_query = (
+            "INSERT INTO retrieval_logs "
+            "(log_id, memory_id, node_id, retrieved_at, interaction_type, feedback_score) VALUES %s"
+        )
+        execute_values(cursor, log_query, all_logs)
+
     conn.commit()
-    print(f"SUCCESS: Generated {len(final_df)} rows in memories table.")
+    print(f"SUCCESS: Generated {len(final_df):,} rows in memories and {len(all_logs):,} rows in retrieval_logs.")
     cursor.close()
     conn.close()
 

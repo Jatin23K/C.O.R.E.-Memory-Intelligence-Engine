@@ -48,7 +48,6 @@ _DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH   = os.path.join(_DIR, "core_rf_model.pkl")
 SCALER_PATH  = os.path.join(_DIR, "scaler.pkl")
 ENCODER_PATH = os.path.join(_DIR, "label_encoder.pkl")
-DATA_PATH    = os.path.join(_DIR, "processed_data.pkl")
 
 sys.path.insert(0, _DIR)
 from topic_tags import topic_pool  # noqa: E402
@@ -203,7 +202,7 @@ def print_result(args, decision, confidence):
     print("  Memory Profile (Input):")
     print(f"    topic_tag          : {args.topic}")
     print(f"    hardware_tier      : {args.tier}  "
-          f"({'Desktop' if args.tier == 1 else 'Mobile' if args.tier == 2 else 'Peripheral'})")
+          f"({'Desktop' if args.tier == 1 else 'Mobile' if args.tier == 2 else 'Home Hub / Peripheral'})")
     print(f"    interaction_depth  : {args.depth}")
     print(f"    initial_importance : {args.importance}")
     print(f"    total_retrievals   : {args.retrievals}")
@@ -237,7 +236,7 @@ def main():
     )
     parser.add_argument(
         "--tier",       type=int,   default=2,
-        help="Hardware tier: 1=Desktop, 2=Mobile, 3=Peripheral (default: 2)",
+        help="Hardware tier: 1=Desktop, 2=Mobile, 3=Home Hub / Peripheral (default: 2)",
     )
     parser.add_argument(
         "--depth",      type=int,   default=3,

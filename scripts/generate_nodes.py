@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def connect_to_dgx():
+def connect_to_central_db():
     try:
         return psycopg2.connect(
             host=os.getenv("DB_HOST"),
@@ -68,7 +68,7 @@ def register_core_nodes(conn):
         cursor.close()
 
 if __name__ == "__main__":
-    db_conn = connect_to_dgx()
+    db_conn = connect_to_central_db()
     if db_conn:
         node_registry = register_core_nodes(db_conn)
         db_conn.close()

@@ -3,7 +3,7 @@
 ## Executive Summary
 This repository contains a statistical machine learning and data science optimization engine for the C.O.R.E. (Cognitive Operation & Routing Engine) ecosystem. The project simulates a distributed Edge-to-Central architecture to manage the lifecycle of conversational AI memories. 
 
-**Business Impact:** By engineering a predictive Random Forest classifier to identify and purge low-value memory data, this system was mathematically validated (via A/B financial simulation and Chi-Square testing) to generate a **87% relative drop in catastrophic KEEP->BIN deletions (29.8% -> 3.8%) and 13.5% safe local edge storage reclaimed per cycle** compared to a baseline standard-retention model.
+**Business Impact:** By engineering a predictive Random Forest classifier to identify and purge low-value memory data, this system was mathematically validated (via holdout policy simulation and Chi-Square testing) to generate an **87.2% relative drop in catastrophic KEEP->BIN deletions (29.8% -> 3.8%) and 13.5% safe local edge storage reclaimed per cycle** compared to a standard argmax baseline.
 
 ## System Architecture
 This module moves beyond flat CSV files by enforcing data integrity at the storage layer:
@@ -15,14 +15,14 @@ This module moves beyond flat CSV files by enforcing data integrity at the stora
 * **Predictive Engine**: Deployed a Scikit-Learn `RandomForestClassifier` (calibrated posteriors + P(BIN) >= 0.70 asymmetric purge gate) to predict strict temporal evaluation actions: `KEEP`, `DECAY`, or `BIN`.
 * **State Persistence**: Model weights, label encoders, and feature scaling rules are serialized via `joblib` to ensure consistency between the training environment and edge deployment.
 
-## Business Validation (A/B Testing)
-A model is only as good as the capital it saves. The baseline accuracy of the engine (45.6% asymmetric vs. 59.5% argmax) was intentionally handicapped by simulating real-world edge data sparsity (where ~90% of memories lack retrieval logs). 
+## Policy Validation (Asymmetric Gate vs. Standard Argmax)
+Raw accuracy (45.6% asymmetric vs. 59.5% argmax) is deliberately traded away under 90% edge retrieval sparsity to protect user trust. Conversational memory stays **locally on each C.O.R.E. edge node** (never uploaded to cloud S3).
 
-To prove viability, the engine was subjected to a financial simulation:
-1. **Control**: Storing 6,000 isolated multimodal memories (5MB/payload) indefinitely on local edge node storage.
-2. **Intervention**: Running the model to classify and purge data, factoring in the micro-cent compute penalty of running the inference matrix.
-3. **Result**: The storage savings from predicted `BIN` actions easily offset the compute overhead, resulting in a **13.5% safe local edge storage reclaimed per cycle (with 3.8% KEEP->BIN error rate)**.
-4. **Statistical Proof**: A Chi-Square Test of Independence yielded a p-value of `6.75e-179`, mathematically proving the classifications were based on learned system patterns, not random variance.
+On the 6,000-record stratified holdout set (`scripts/02_ab_testing.ipynb`):
+1. **Control (Standard Argmax):** `59.45%` accuracy, but a **`29.80%` catastrophic `KEEP -> BIN` rate** (wrongly purging nearly 1 in 3 vital memories).
+2. **Intervention (Asymmetric Gate `P(BIN) >= 0.70`):** Only stages a memory for `BIN` when posterior confidence reaches `>= 70%`.
+3. **Result:** Slashes catastrophic `KEEP -> BIN` deletions to **`3.82%` (−87.2% relative)** while achieving **`79.60%` `BIN` precision**, **`84.37%` `KEEP` recall**, and **`13.48%` safe local edge storage reclaimed per cron cycle**.
+4. **Statistical Proof:** A Chi-Square Test of Independence on the holdout confusion matrix yielded `χ² = 832.57` (`p = 6.754e-179`), confirming predictions reflect learned behavioral and topic-decay patterns rather than random variance.
 
 ## Architectural Constraints & Future Evolution (MLOps)
 This repository represents the foundational data science build. To transition this prototype into a production-ready system, the following MLOps pipelines and constraints must be addressed:

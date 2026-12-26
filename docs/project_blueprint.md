@@ -42,7 +42,7 @@ This module defines the relational foundation for the C.O.R.E. memory repository
 ### 1. Database Schema Overview
 * **Technical Stack**: PostgreSQL 18.
 * **Schema Contracts**: All DDL and constraint logic are modularized for reproducibility. See the `/schema/` directory for implementation details:
-    * `/schema/01_nodes.sql`: Hardware origin definitions and hierarchy constraints.
+    * `/schema/01_node.sql`: Hardware origin definitions and hierarchy constraints.
     * `/schema/02_memories.sql`: Persistent memory storage and lifecycle tagging.
     * `/schema/03_retrieval_logs.sql`: Behavioral feedback loop and sentiment tracking.
 
@@ -70,7 +70,7 @@ This module defines the relational foundation for the C.O.R.E. memory repository
     * **feedback_score**: Normalized float [-1.0 to 1.0] representing sentiment resonance.
 
 ### 3. Data Integrity & Validation Suite
-To ensure the system remains logically sound, all generation processes must satisfy the following validation contracts (reference `/validation/integrity_checks.sql`):
+To ensure the system remains logically sound, all generation processes must satisfy the following validation contracts (reference `/validation/integrity_check.sql`):
 
 * **Temporal Causality**: Log timestamps cannot precede memory creation timestamps.
 * **Referential Integrity**: Every log entry must be anchored to a valid `memory_id` and `node_id`.
@@ -146,36 +146,42 @@ The following pipeline transforms raw behavioral data into a validated inference
     * `core_rf_model.pkl`: The finalized predictive engine.
 
 ### 5. Performance Baseline & Classification Report
-* **Baseline Accuracy**: 45.6% (Asymmetric Gate) vs. 59.5% (Standard Argmax).
-* **Engineering Note**: This baseline confirms the pipeline is functional and establishes a "Control" state for Phase 5 experimentation. The 51% accuracy accurately reflects the intentional sparsity of the synthetic dataset, simulating real-world edge constraints where 90% of memories lack active retrieval logs. We chose to preserve business logic (false-negative aversion on edge nodes) rather than artificially inflate the data to chase vanity metrics. Reliance on `interaction_depth` and `initial_importance` as primary predictive signals was validated against the EDA correlation matrix.
+* **Holdout Performance (`N = 6,000`):**
+  * **Standard Argmax:** `59.45%` Accuracy | `0.4736` Macro F1 | **`29.80%` Catastrophic `KEEP → BIN` Rate** (unsafe).
+  * **Asymmetric Purge Gate (`P(BIN) >= 0.70`):** `45.55%` Accuracy | `0.3923` Macro F1 | **`3.82%` Catastrophic `KEEP → BIN` Rate** (`−87.2%` relative drop), **`79.60%` `BIN` Precision**, **`84.37%` `KEEP` Recall**, and **`13.48%` local edge storage reclaimed per cycle**.
+* **Engineering Note:** Raw accuracy intentionally drops from `59.5%` to `45.6%` when enforcing `P(BIN) >= 0.70`. Under 90% retrieval sparsity, standard argmax aggressively deletes borderline memories (`29.8%` catastrophic `KEEP → BIN`). Requiring high posterior certainty before staging a purge protects user trust while still safely reclaiming `13.5%` of local edge storage per cycle.
 
-* **Classification Report** (test set: 6,000 samples):
+* **Classification Report — Asymmetric Gate (`P(BIN) >= 0.70`, test set: 6,000 samples):**
 
 ```
               precision    recall  f1-score   support
 
-         BIN       0.63      0.58      0.60      2700
-       DECAY       0.35      0.33      0.34      1855
-        KEEP       0.51      0.61      0.56      1445
+         BIN       0.80      0.27      0.40      2384
+       DECAY       0.22      0.16      0.19      1415
+        KEEP       0.45      0.84      0.58      2201
 
-    accuracy                           0.51      6000
-   macro avg       0.50      0.51      0.50      6000
-weighted avg       0.51      0.51      0.51      6000
+    accuracy                           0.46      6000
+   macro avg       0.49      0.43      0.39      6000
+weighted avg       0.53      0.46      0.42      6000
 ```
 
-  * **KEEP** (F1: 0.56): Model correctly preserves high-value desktop/deep-work memories with solid recall (0.61).
+  * **KEEP** (Recall: `0.84`, F1: `0.58`): Model preserves `84.4%` of critical anchor memories (`health`, `family`, `finance`, high-importance sessions).
+  * **BIN** (Precision: `0.80`): When the gate authorizes a purge, `79.6%` are true `BIN` memories and only `3.8%` of true `KEEP` memories are falsely purged.
 
-* **Feature Importance Breakdown**:
-  The Random Forest feature importances reflect our design choices. The core metadata features drive over 87% of the model's decisions, while individual topic tags represent the remaining minor variance:
+* **Top-10 Learned Feature Importances (Matches `docs/feature_importances.png`):**
 
   | Rank | Feature | Importance | Rationale |
   |---|---|---|---|
-  | 1 | `initial_importance` | 52.69% | The primary weight assigned at memory creation. |
-  | 2 | `interaction_depth` | 30.10% | Quantitative conversational turns (high engagement keeps memories). |
-  | 3 | `hardware_tier` | 4.86% | Origin device capability constraints. |
-  | 4 | `avg_sentiment` | 2.89% | Implicit user feedback loop (sparse signal). |
-  | 5 | `total_retrievals` | 0.79% | Frequency of retrieval events. |
-  | 6-24 | `topic_tag_*` | ~0.50% each | Fine-grain semantic decay adjustments per category. |
+  | 1 | `initial_importance` | 23.33% | Primary semantic weight assigned at memory creation. |
+  | 2 | `total_retrievals` | 13.14% | Strongest reinforcement signal when present (~10% non-zero). |
+  | 3 | `interaction_depth` | 10.74% | Conversational turn count (sustained engagement protects memories). |
+  | 4 | `topic_tag_family` | 8.44% | Low Ebbinghaus decay ($\lambda = 0.15$) anchor domain. |
+  | 5 | `topic_tag_health` | 8.24% | Low Ebbinghaus decay ($\lambda = 0.15$) anchor domain. |
+  | 6 | `hardware_tier` | 6.99% | Origin device tier behavioral prior (Desktop vs. Mobile vs. Home Hub). |
+  | 7 | `avg_sentiment` | 6.06% | Sparse emotional intensity signal (imputed `0.0` when unretrieved). |
+  | 8 | `topic_tag_finance` | 4.17% | Low Ebbinghaus decay ($\lambda = 0.20$) anchor domain. |
+  | 9 | `topic_tag_chores` | 3.96% | High Ebbinghaus decay ($\lambda = 0.90$) fast-eviction domain. |
+  | 10 | `topic_tag_nostalgia` | 3.31% | High Ebbinghaus decay ($\lambda = 0.80$) fast-eviction domain. |
 
   ![Feature Importances](feature_importances.png)
 
@@ -184,13 +190,13 @@ weighted avg       0.51      0.51      0.51      6000
 ### 6. Data Diagnostics & Signal Identification (EDA Notebook)
 
 #### Objective
-This notebook (`scripts/01_eda.ipynb`) serves as the diagnostic sandbox for the C.O.R.E. memory management dataset. It is explicitly decoupled from the production pipeline. The goal is to mathematically and visually interrogate the raw data to inform the rules engine for the automated preprocessing script (`preprocess.py`).
+This notebook (`scripts/01_eda.ipynb`) serves as the diagnostic sandbox for the C.O.R.E. memory management dataset. It is explicitly decoupled from the production pipeline. The goal is to verify sparsity, class distribution, and topic-weighted Ebbinghaus retention rates before preprocessing (`preprocess.py`).
 
 #### Key Diagnostic Operations
-1. **Structural Integrity Check**: Identifying sparse features and quantifying null propagation — `avg_sentiment` is NULL for 27,000 / 30,000 rows (memories with no retrieval logs).
-2. **Target Distribution Analysis**: Measuring class imbalances within `cron_decision` — BIN is ~2x more frequent than KEEP, justifying `calibrated posteriors + P(BIN) >= 0.70 asymmetric gate`.
-3. **Predictive Signal Mapping (Correlation)**: `interaction_depth` (0.75) and `initial_importance` (0.58) confirmed as the strongest correlators with the target variable.
-4. **Variance & Outlier Detection**: `interaction_depth` varies wildly across hardware tiers (Tier 1: ~15, Tier 3: ~4), justifying `StandardScaler` in preprocessing.
+1. **Structural Integrity Check**: Confirms 90.13% retrieval sparsity (`total_retrievals == 0` and `avg_sentiment` is `NULL` for ~27,039 / 30,000 rows).
+2. **Target Distribution Analysis**: `BIN` (`39.74%`), `KEEP` (`36.68%`), `DECAY` (`23.58%`). The `P(BIN) >= 0.70` gate is driven by **asymmetric misclassification cost** ($C_{\text{FP delete}} \gg C_{\text{FN retain}}$), not class imbalance.
+3. **Topic-Weighted Retention Check**: Verifies slow-decay anchor domains retain highest `KEEP` rates (`family` `72.96%`, `health` `72.75%`, `finance` `57.99%`) while fast-decay domains have the lowest (`nostalgia` `15.16%`, `chores` `16.05%`, `venting` `16.83%`).
+4. **Variance & Scaling**: `interaction_depth` spans different Poisson scales across hardware tiers (Desktop $\lambda=15$, Home Hub $\lambda=5$, Mobile $\lambda=2.5$), normalized via leak-free `StandardScaler` fit strictly on `X_train`.
 
 #### Inputs & Outputs
 * **Input**: Raw relational extraction (`master_training_data.csv`).
@@ -225,25 +231,22 @@ GROUP BY
     m.cron_decision;
 ```
 
-## Phase 5: Statistical Experimentation & Business Validation
+## Phase 5: Asymmetric Policy Validation & Statistical Significance
 
-### 1. The Financial Simulation (A/B Test)
-To prove the business viability of the 45.6% asymmetric-gate accuracy (deliberately trading raw accuracy from 59.5% to slash KEEP->BIN purges from 29.8% to 3.8%), the model was subjected to a financial simulation pitting a "dumb" storage approach (Control) against the active ML classification engine (Intervention).
+### 1. Local Edge Storage Reclamation vs. Catastrophic Purge Risk
+Conversational memory stays **locally on each C.O.R.E. edge node** (no cloud S3 uploads). Rather than optimizing for raw accuracy or cloud-storage pricing, `scripts/02_ab_testing.ipynb` evaluates the real operational trade-off on the 6,000-record stratified holdout set:
 
-* **Simulation Parameters**: 
-    * Test Set: 6,000 isolated memories.
-    * Payload Size: 5MB per memory (simulating rich multimodal embeddings).
-    * Storage Cost: Standard local edge node storage rate ($0.023/GB).
-    * Compute Cost: Inference penalty factored per 1,000 predictions.
-* **Simulation Results**:
-    * Baseline Cost (Storage Only): $0.658035
-    * Intervention Cost (Storage + Compute): $0.385222
-    * **Net Impact**: **13.5% Safe Local Edge Storage Reclaimed / Cycle**. The storage savings generated by the model's `BIN` classifications heavily outweighed the compute overhead of running the inference engine.
+* **Control (Standard Argmax):** `59.45%` accuracy, but **`29.80%` catastrophic `KEEP → BIN` error rate** (unacceptable trust violation).
+* **Intervention (Asymmetric Gate `P(BIN) >= 0.70`):**
+  * **Catastrophic `KEEP → BIN` Rate:** **`3.82%`** (**`−87.2%` relative reduction** vs. argmax).
+  * **Safe Purge (`BIN`) Precision:** **`79.60%`**.
+  * **Critical Memory (`KEEP`) Recall:** **`84.37%`**.
+  * **Local Edge Storage Reclaimed:** **`13.48%` per cron cycle** (safe, high-confidence local disk reclamation without breaking user trust).
 
 ### 2. Statistical Significance (Chi-Square Validation)
-To ensure the 13.5% Safe Local Edge Storage Reclaimed / Cycle was driven by learned signals rather than dataset variance, the classification distributions were subjected to a Chi-Square Test of Independence.
+To verify that the asymmetric gate's predictions reflect genuine learned behavioral patterns rather than random noise under 90% sparsity, the holdout confusion matrix was tested with a Pearson Chi-Square Test of Independence:
 
-* **Null Hypothesis ($H_0$)**: The engine's predictions are independent of the actual lifecycle states.
-* **Chi-Square Statistic**: 1240.85
-* **P-Value**: `6.75e-179`
-* **Engineering Conclusion**: **STATISTICALLY SIGNIFICANT**. The p-value falls massively below the 0.05 threshold, invalidating the null hypothesis. The engine's classifications are driven by verifiable learned patterns. The simulated cost reduction is mathematically sound and safe for enterprise scale-up.
+* **Null Hypothesis ($H_0$):** Predicted lifecycle classes are independent of ground-truth lifecycle states.
+* **Chi-Square Statistic:** `832.57`
+* **P-Value:** `6.754e-179`
+* **Engineering Conclusion:** **STATISTICALLY SIGNIFICANT** ($p \ll 0.001$). Reject $H_0$ — classifications reflect learned Ebbinghaus topic, importance, depth, and retrieval structure.
