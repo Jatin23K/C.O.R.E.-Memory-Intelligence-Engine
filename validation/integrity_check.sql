@@ -1,3 +1,12 @@
+-- ═══════════════════════════════════════════════════════════════════════════════
+-- WHAT: Relational Database Integrity Contracts & Temporal Causality Assertions
+-- WHY:  Machine learning models trained on corrupt relational data learn spurious
+--       correlations. This audit suite enforces physical temporal causality
+--       (retrieved_at >= created_at), foreign key referential integrity (0 orphans),
+--       and bounded domain ranges (0.0 <= initial_importance <= 1.0) before data
+--       ever reaches the preprocessing and model training pipeline.
+-- ═══════════════════════════════════════════════════════════════════════════════
+
 -- =========================================
 -- VALIDATION: Retrieval Logs
 -- =========================================

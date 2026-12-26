@@ -38,3 +38,14 @@ Thumbs.db
 preparation*.html
 preparation.html
 
+
+# ─── Private Technical Preparation & Interview Collateral ────────────────────
+preparation*.html
+preparation.html
+interview*.html
+*interview*prep*.html
+interview_preparation.html
+docs/interview.html
+docs/interview*.html
+
+desktop.ini

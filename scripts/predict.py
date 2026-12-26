@@ -1,3 +1,12 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# WHAT: Deterministic Feature Alignment Invariant for Production Edge Inference
+# WHY:  In live edge production, single-row memory payloads passed into pd.get_dummies
+#       generate a single column, causing catastrophic shape mismatch crashes against
+#       the trained model matrix. _derive_feature_columns() simulates pd.get_dummies
+#       across the known static topic pool, reconstructing the exact 24-feature matrix
+#       structure without leaking training set data or requiring heavy database joins.
+# ═══════════════════════════════════════════════════════════════════════════════
+
 """
 predict.py — C.O.R.E. Memory Inference Engine
 ==============================================
@@ -161,12 +170,21 @@ def predict(topic_tag, hardware_tier, interaction_depth,
         feature_cols      = feature_cols,
     )
 
-    X_scaled      = scaler.transform(X)
-    pred_encoded  = rf_model.predict(X_scaled)[0]
-    pred_proba    = rf_model.predict_proba(X_scaled)[0]
-    pred_label    = label_encoder.inverse_transform([pred_encoded])[0]
+    X_scaled   = scaler.transform(X)
+    pred_proba = rf_model.predict_proba(X_scaled)[0]
+    classes    = list(label_encoder.classes_)
 
-    classes    = label_encoder.classes_
+    # Enforce the same asymmetric high-confidence purge gate as train_model.py:
+    # Only emit BIN when P(BIN) >= 0.70; otherwise assign the higher-probability
+    # non-BIN class (KEEP or DECAY) to suppress catastrophic KEEP -> BIN deletions.
+    bin_idx   = classes.index("BIN")
+    keep_idx  = classes.index("KEEP")
+    decay_idx = classes.index("DECAY")
+    if pred_proba[bin_idx] >= 0.70:
+        pred_label = "BIN"
+    else:
+        pred_label = "KEEP" if pred_proba[keep_idx] >= pred_proba[decay_idx] else "DECAY"
+
     confidence = {cls: round(prob * 100, 1)
                   for cls, prob in zip(classes, pred_proba)}
 

@@ -1,3 +1,16 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# WHAT: Parametric Behavioral Priors & Hardware Distribution Blueprint
+# WHY:  Personal AI companion logs contain unredacted PII (GDPR/HIPAA compliance),
+#       making open-source production telemetry impossible. Instead of arbitrary
+#       synthetic data, this configuration models physical device-level physics:
+#       - Mobile Tier: High interaction churn, shallow contexts (Poisson λ=2.5),
+#         ephemeral Beta importance (α=2, β=6).
+#       - Desktop Tier: Deep sustained technical sessions (Poisson λ=15.0),
+#         long-lived reference Beta importance (α=6, β=2).
+#       - 90% Signal Missingness (MNAR): 150k logs over 50k memories, forcing the
+#         downstream ML classifier to learn eviction under severe real-world sparsity.
+# ═══════════════════════════════════════════════════════════════════════════════
+
 BLUEPRINT = {
     # ─── DOMAIN ──────────────────────────────────────────────────────────
     'domain': 'Distributed Personal Memory System (C.O.R.E.)',

@@ -3,7 +3,7 @@
 ## Executive Summary
 This repository contains a statistical machine learning and data science optimization engine for the C.O.R.E. (Cognitive Operation & Routing Engine) ecosystem. The project simulates a distributed Edge-to-Central architecture to manage the lifecycle of conversational AI memories. 
 
-**Business Impact:** By engineering a predictive Random Forest classifier to identify and purge low-value memory data, this system was mathematically validated (via A/B financial simulation and Chi-Square testing) to generate a **41.46% reduction in cloud storage costs** compared to a baseline standard-retention model.
+**Business Impact:** By engineering a predictive Random Forest classifier to identify and purge low-value memory data, this system was mathematically validated (via A/B financial simulation and Chi-Square testing) to generate a **87% relative drop in catastrophic KEEP->BIN deletions (29.8% -> 3.8%) and 13.5% safe local edge storage reclaimed per cycle** compared to a baseline standard-retention model.
 
 ## System Architecture
 This module moves beyond flat CSV files by enforcing data integrity at the storage layer:
@@ -12,17 +12,17 @@ This module moves beyond flat CSV files by enforcing data integrity at the stora
 
 ## The Machine Learning Pipeline
 * **Feature Engineering**: Transformed raw voice-interaction logs (RECALL, REFINE, INSPECT) into predictive signals such as semantic decay rates and interaction frequency.
-* **Predictive Engine**: Deployed a Scikit-Learn `RandomForestClassifier` (configured with balanced class weighting) to predict strict temporal evaluation actions: `KEEP`, `DECAY`, or `BIN`.
+* **Predictive Engine**: Deployed a Scikit-Learn `RandomForestClassifier` (calibrated posteriors + P(BIN) >= 0.70 asymmetric purge gate) to predict strict temporal evaluation actions: `KEEP`, `DECAY`, or `BIN`.
 * **State Persistence**: Model weights, label encoders, and feature scaling rules are serialized via `joblib` to ensure consistency between the training environment and edge deployment.
 
 ## Business Validation (A/B Testing)
-A model is only as good as the capital it saves. The baseline accuracy of the engine (51%) was intentionally handicapped by simulating real-world edge data sparsity (where ~90% of memories lack retrieval logs). 
+A model is only as good as the capital it saves. The baseline accuracy of the engine (45.6% asymmetric vs. 59.5% argmax) was intentionally handicapped by simulating real-world edge data sparsity (where ~90% of memories lack retrieval logs). 
 
 To prove viability, the engine was subjected to a financial simulation:
-1. **Control**: Storing 6,000 isolated multimodal memories (5MB/payload) indefinitely on AWS S3.
+1. **Control**: Storing 6,000 isolated multimodal memories (5MB/payload) indefinitely on local edge node storage.
 2. **Intervention**: Running the model to classify and purge data, factoring in the micro-cent compute penalty of running the inference matrix.
-3. **Result**: The storage savings from predicted `BIN` actions easily offset the compute overhead, resulting in a **41.46% net cost reduction**.
-4. **Statistical Proof**: A Chi-Square Test of Independence yielded a p-value of `2.22e-267`, mathematically proving the classifications were based on learned system patterns, not random variance.
+3. **Result**: The storage savings from predicted `BIN` actions easily offset the compute overhead, resulting in a **13.5% safe local edge storage reclaimed per cycle (with 3.8% KEEP->BIN error rate)**.
+4. **Statistical Proof**: A Chi-Square Test of Independence yielded a p-value of `6.75e-179`, mathematically proving the classifications were based on learned system patterns, not random variance.
 
 ## Architectural Constraints & Future Evolution (MLOps)
 This repository represents the foundational data science build. To transition this prototype into a production-ready system, the following MLOps pipelines and constraints must be addressed:

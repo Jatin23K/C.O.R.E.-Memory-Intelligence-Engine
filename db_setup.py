@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def connect_to_dgx():
-    print("Attempting to connect to Central DGX (PostgreSQL)...")
+    print("Attempting to connect to Central Mac mini (PostgreSQL)...")
     try:
         conn = psycopg2.connect(
             host=os.getenv("DB_HOST"),
