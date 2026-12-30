@@ -1,12 +1,3 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Deterministic Feature Alignment Invariant for Production Edge Inference
-# WHY:  In live edge production, single-row memory payloads passed into pd.get_dummies
-#       generate a single column, causing catastrophic shape mismatch crashes against
-#       the trained model matrix. _derive_feature_columns() simulates pd.get_dummies
-#       across the known static topic pool, reconstructing the exact 24-feature matrix
-#       structure without leaking training set data or requiring heavy database joins.
-# ═══════════════════════════════════════════════════════════════════════════════
-
 """
 predict.py — C.O.R.E. Memory Inference Engine
 ==============================================

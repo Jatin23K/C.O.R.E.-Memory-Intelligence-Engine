@@ -1,12 +1,3 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Leak-Free MNAR Imputation & Stratified Feature Matrix Preparation
-# WHY:  90% of edge memories have zero retrieval history. Using KNN or Mean
-#       imputation would fabricate emotional intensity; imputing 0.0 reflects
-#       domain reality (unaccessed = neutral). Crucially, train_test_split runs
-#       BEFORE fitting StandardScaler so test-set statistics never leak into
-#       training. Stratified splitting preserves KEEP / DECAY / BIN class ratios.
-# ═══════════════════════════════════════════════════════════════════════════════
-
 """
 preprocess.py
 

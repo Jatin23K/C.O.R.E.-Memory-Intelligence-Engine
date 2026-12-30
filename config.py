@@ -1,12 +1,4 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Parametric Behavioral Priors, Ebbinghaus Decay Rates & Hardware Config
-# WHY:  Personal AI companion logs contain unredacted PII (GDPR/HIPAA), making
-#       open-source production telemetry impossible before Phase 2 deployment.
-#       This single-source-of-truth config defines physical device-tier priors
-#       (Desktop deep sessions vs. Mobile shallow churn), topic-weighted
-#       Ebbinghaus decay half-lives (health/family slow vs. nostalgia/chores
-#       fast), and 90% retrieval sparsity (MNAR) imported by generate_memories.py.
-# ═══════════════════════════════════════════════════════════════════════════════
+"""Parametric behavioral priors, topic-specific Ebbinghaus decay rates, and device-tier config."""
 
 # Topic-specific Ebbinghaus decay rates (lower lambda = slower decay = higher retention)
 TOPIC_DECAY_LAMBDA = {

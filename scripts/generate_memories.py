@@ -1,13 +1,4 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Topic-Weighted Ebbinghaus Cold-Start Memory Generator (Postgres + CSV)
-# WHY:  C.O.R.E. Memory Management targets Phase 2 local edge nodes, so live
-#       personal conversations cannot be harvested pre-deployment. Instead of
-#       rolling labels solely from hardware_tier, this generator computes an
-#       Ebbinghaus retention score R(t) = exp(-lambda_topic * age / S) driven by
-#       topic_tag decay half-lives (health/family slow vs. nostalgia/chores fast),
-#       initial_importance, interaction_depth, 90% sparse retrieval logs, and
-#       stochastic noise — producing realistic KEEP / DECAY / BIN labels.
-# ═══════════════════════════════════════════════════════════════════════════════
+"""Topic-weighted Ebbinghaus memory generator for Postgres and CSV exports."""
 
 import argparse
 import json

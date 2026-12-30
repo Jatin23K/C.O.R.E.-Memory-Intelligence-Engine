@@ -1,14 +1,3 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# WHAT: Asymmetric Cost-Sensitive Random Forest & High-Confidence Purge Gate
-# WHY:  Memory eviction on a personal edge node is an asymmetric-cost problem
-#       (Positive class = BIN/purge): wrongly deleting a critical KEEP memory
-#       (False Positive) permanently breaks user trust, whereas retaining routine
-#       clutter (False Negative) costs negligible local storage. We fit calibrated
-#       posterior probabilities (avoiding class_weight distortion) and enforce an
-#       asymmetric decision threshold at inference (only emit BIN when P(BIN) >= 0.70),
-#       slashing catastrophic KEEP -> BIN deletions from 29.8% to 3.8% (-87% relative).
-# ═══════════════════════════════════════════════════════════════════════════════
-
 """
 train_model.py
 
